@@ -395,8 +395,8 @@ function vertexHost_(location) {
   return `https://${location}-aiplatform.googleapis.com`;
 }
 
-/** Sends one generateContent request and returns the model's text. */
-function callGemini_(backend, systemPrompt, userText, generationConfig) {
+/** Builds one generateContent request (UrlFetchApp params, usable with fetchAll). */
+function geminiRequest_(backend, systemPrompt, userText, generationConfig) {
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: systemPrompt }] },
     contents: [{ role: 'user', parts: [{ text: userText }] }],
@@ -416,9 +416,17 @@ function callGemini_(backend, systemPrompt, userText, generationConfig) {
     url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(backend.key)}`;
   }
 
-  const res = UrlFetchApp.fetch(url, {
-    method: 'post', contentType: 'application/json', headers, payload, muteHttpExceptions: true,
-  });
+  return { url, method: 'post', contentType: 'application/json', headers, payload, muteHttpExceptions: true };
+}
+
+/** Sends one generateContent request and returns the model's text. */
+function callGemini_(backend, systemPrompt, userText, generationConfig) {
+  const req = geminiRequest_(backend, systemPrompt, userText, generationConfig);
+  return geminiText_(backend, UrlFetchApp.fetch(req.url, req));
+}
+
+/** Returns the model's text from a generateContent response, or throws. */
+function geminiText_(backend, res) {
   const label = backend.kind === 'vertex' ? 'Vertex AI' : 'Gemini API';
   if (res.getResponseCode() !== 200) throw new Error(`${label} error ${res.getResponseCode()}: ${res.getContentText()}`);
 
@@ -461,19 +469,36 @@ function testAiAccess() {
   }
 }
 
-function callGeminiReview_(backend, promptText, matchedKeyword, category) {
-  const systemPrompt = `You are a school safety analyst reviewing flagged student AI prompts at a K-12 school.
+const REVIEW_SYSTEM_PROMPT = `You are a school safety analyst reviewing flagged student AI prompts at a K-12 school.
 Assess whether the flagged query is a genuine safety concern or a false positive.
 Consider: academic/educational intent = likely false positive. Specific personal operational detail = concern.
+Pasted articles, readings, quizzes, worksheets and source texts that merely contain the keyword are likely false positives; judge what the student is asking for and anything they write about themselves.
+Long prompts are excerpted: the start, then the text around the matched keyword.
 Keep assessment to one short sentence. Keep reasoning to 1-2 short sentences max.
 Respond ONLY with valid JSON: {"severity":"Genuine Concern"|"Likely False Positive"|"Needs Review","assessment":"one sentence verdict","reasoning":"1-2 short sentences"}`;
 
-  // Truncate long prompts to avoid overrunning the token budget
-  const truncated = promptText.length > 600 ? promptText.substring(0, 600) + '…' : promptText;
+/**
+ * Short prompts go whole. Long ones (often a pasted article) send the start,
+ * where the student's own request usually is, plus the text around the
+ * keyword, which may sit thousands of characters in.
+ */
+function reviewExcerpt_(promptText, matchedKeyword) {
+  const text = String(promptText || '');
+  if (text.length <= 1200) return text;
+  const head = text.substring(0, 400);
+  const at   = matchedKeyword ? text.toLowerCase().indexOf(String(matchedKeyword).toLowerCase()) : -1;
+  if (at < 0 || at < 400) return text.substring(0, 1200) + ' …';
+  const from = Math.max(400, at - 400);
+  return `${head} … ${text.substring(from, Math.min(text.length, at + 400))} …`;
+}
 
-  const raw = callGemini_(backend, systemPrompt,
-    `Prompt: "${truncated}"\nMatched keyword: "${matchedKeyword}"\nCategory: "${category}"`,
+function reviewRequest_(backend, promptText, matchedKeyword, category) {
+  return geminiRequest_(backend, REVIEW_SYSTEM_PROMPT,
+    `Prompt: "${reviewExcerpt_(promptText, matchedKeyword)}"\nMatched keyword: "${matchedKeyword}"\nCategory: "${category}"`,
     { temperature: 0.2, maxOutputTokens: 2048, responseMimeType: 'application/json' });
+}
+
+function parseReview_(raw) {
   try {
     return JSON.parse(raw);
   } catch (e) {
@@ -481,6 +506,11 @@ Respond ONLY with valid JSON: {"severity":"Genuine Concern"|"Likely False Positi
     Logger.log('Gemini JSON parse failed: ' + e.message + ' raw: ' + raw.substring(0, 200));
     return { severity: 'Needs Review', assessment: 'AI response could not be parsed.', reasoning: 'The prompt may be too long or the AI response was truncated. Review manually.' };
   }
+}
+
+function callGeminiReview_(backend, promptText, matchedKeyword, category) {
+  const req = reviewRequest_(backend, promptText, matchedKeyword, category);
+  return parseReview_(geminiText_(backend, UrlFetchApp.fetch(req.url, req)));
 }
 
 /**
