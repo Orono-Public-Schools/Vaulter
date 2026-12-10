@@ -26,9 +26,11 @@ until a reviewer clicks Reveal.
 - Google Workspace for Education with Gemini on for students and Vault licenses for them.
 - A super-admin with Vault privileges. The script runs as that account; there is no service account
   or Cloud project to set up.
-- A Gemini API key from Google AI Studio (recommended). It lets Gemini review each keyword match and
-  set aside the false positives. Vaulter runs without one, but then every keyword hit goes to
-  counselors and the dashboard's AI review buttons are unavailable.
+- Gemini for triage (recommended). It reviews each keyword match and sets aside the false positives.
+  Either a Google Cloud project with Vertex AI and billing (no key; runs as the script's account,
+  processed in the US) or a Gemini API key from Google AI Studio (needs prepaid credit). Vaulter runs
+  without either, but then every keyword hit goes to counselors and the dashboard's AI review
+  buttons are unavailable.
 
 ## Setting it up
 
@@ -42,7 +44,11 @@ the steps only a person can do.
    Settings, and add every file from `apps-script/src` with the same name (or push with clasp).
 2. Run `setupSheets` from the editor and approve the permissions. Eight tabs appear with defaults.
 3. Fill in `Setup` (OUs to import, schedule), `App_Config` (alert recipients), `Alerts_Config`
-   (keywords) and `Access_List` (who can open the dashboard). Add `GEMINI_API_KEY` as a script property.
+   (keywords) and `Access_List` (who can open the dashboard). Set up AI triage: for Vertex AI,
+   enable the Agent Platform API (`aiplatform.googleapis.com`, the 2026 name for Vertex AI) in a
+   Cloud project with billing, give the script's account `roles/aiplatform.user` and
+   `roles/serviceusage.serviceUsageConsumer` there, and add `VERTEX_PROJECT_ID`; or add an AI
+   Studio key as `GEMINI_API_KEY`.
 4. Deploy → New deployment → Web app, execute as Me, access: anyone in your domain. Put the URL in
    the `DASHBOARD_URL` script property.
 5. Run `installTrigger` once, then press Run import now in the dashboard.
@@ -54,7 +60,9 @@ With clasp: `clasp push`, then `clasp deploy -i <deployment id> -d "<note>"`.
 
 | Property | Required | What it does |
 |---|---|---|
-| `GEMINI_API_KEY` | recommended | Enables AI triage at import and in the dashboard; without it every keyword hit is flagged |
+| `VERTEX_PROJECT_ID` | recommended | Cloud project for AI triage through Vertex AI; used in preference to the key |
+| `VERTEX_LOCATION` | no | Vertex location, default `us` (US multi-region) |
+| `GEMINI_API_KEY` | alternative | AI Studio key for AI triage when no Vertex project is set. Without either, every keyword hit is flagged |
 | `DASHBOARD_URL` | no | The deployed web app URL, for the Sheet's Vaulter menu |
 | `SPREADSHEET_ID` | no | Use a Sheet other than the one the script is bound to |
 | `VAULT_MATTER_ID`, `PENDING_EXPORTS` | set by the script | The Vault matter it created and exports in flight |

@@ -125,9 +125,8 @@ function deletePipelineTriggers_() {
 }
 
 function parseTime_(timeStr) {
-  // timeStr format: "06:00"
-  const parts = (timeStr || '06:00').split(':');
-  return [parseInt(parts[0], 10), parseInt(parts[1] || '0', 10)];
+  const parts = normalizeTime_(timeStr).split(':');
+  return [parseInt(parts[0], 10), parseInt(parts[1], 10)];
 }
 
 // ── Run log ──────────────────────────────────────────────────
@@ -152,7 +151,10 @@ function logRun_({ runId, startedAt, completedAt, status, imported, flagged, ale
 function getSetupConfig_() {
   const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName(SHEETS.SETUP);
-  const data  = sheet.getDataRange().getValues();
+  // Display values: Sheets turns "06:00" into a time cell, and String() of
+  // that Date ("Sat Dec 30 1899 06:00:00 …") parsed to hour NaN, which put the
+  // daily trigger at midnight whatever the setting said.
+  const data  = sheet.getDataRange().getDisplayValues();
 
   const config = {};
   for (let i = 1; i < data.length; i++) {

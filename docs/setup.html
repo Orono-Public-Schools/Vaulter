@@ -235,7 +235,7 @@
             <li><b>Google Workspace for Education</b> with Gemini turned on for the student organizational units you want to watch.</li>
             <li><b>Vault licenses</b> for those students. Vault is where Gemini activity is retained; without it, every export comes back empty.</li>
             <li><b>A super-admin account</b> with Vault privileges (manage matters, manage exports) and Admin SDK read. Everything runs as this account.</li>
-            <li><b>A Gemini API key</b> (recommended) from <a href="https://aistudio.google.com">Google AI Studio</a> for the triage step, which sets aside false positives such as a student asking about a history assignment. Vaulter runs without one, but every keyword hit then reaches counselors and the dashboard's AI review buttons are unavailable.</li>
+            <li><b>Gemini for the triage step</b> (recommended), which sets aside false positives such as a student asking about a history assignment. Either a Google Cloud project with Vertex AI and billing (no key; student prompts stay under Google Cloud terms and are processed in the US) or a Gemini API key from <a href="https://aistudio.google.com">Google AI Studio</a>. Vaulter runs without either, but every keyword hit then reaches counselors and the dashboard's AI review buttons are unavailable.</li>
           </ul>
           <details class="acc">
             <summary><span class="acc-title">Using an AI coding agent? Paste this prompt</span><span class="acc-sub">Claude Code, Gemini CLI, Codex or similar</span><span class="acc-chev" aria-hidden="true">▾</span></summary>
@@ -258,7 +258,8 @@ Work through the guide with me, in order:
    a time, and wait for me to confirm before moving on:
    - run setupSheets in the editor and approve the permissions prompt
    - fill the Setup, App_Config, Alerts_Config and Access_List tabs
-   - add GEMINI_API_KEY and later DASHBOARD_URL as script properties
+   - set up AI triage: VERTEX_PROJECT_ID (a Cloud project with Vertex AI and
+     billing) or GEMINI_API_KEY, then later DASHBOARD_URL, as script properties
    - deploy as a web app: execute as Me, access anyone within my domain
    - run installTrigger, then press Run import now in the dashboard
 5. Do not edit anything under apps-script/src for my district. Configuration
@@ -410,8 +411,15 @@ const SHEETS = {
             <li><span class="co">1</span><span>On the <b>Setup</b> tab, fill column B: which OUs to import, the date range and the schedule.</span></li>
             <li><span class="co">2</span><span>On the <b>App_Config</b> tab, set who gets the alert email and how it appears.</span></li>
             <li><span class="co">3</span><span>On the <b>Access_List</b> tab, add yourself with role Admin, then each reviewer.</span></li>
-            <li><span class="co">4</span><span>Back in the script editor, <span class="crumbs"><span class="crumb">Project Settings</span><span class="sep">›</span><span class="crumb">Script properties</span><span class="sep">›</span><span class="crumb">Add script property</span></span> and add the Gemini key.</span></li>
+            <li><span class="co">4</span><span>Back in the script editor, <span class="crumbs"><span class="crumb">Project Settings</span><span class="sep">›</span><span class="crumb">Script properties</span><span class="sep">›</span><span class="crumb">Add script property</span></span> and set up AI triage, one of the two ways below.</span></li>
           </ol>
+          <table>
+            <thead><tr><th>AI triage</th><th>What to do</th></tr></thead>
+            <tbody>
+              <tr><td><b>Vertex AI</b><br>(recommended)</td><td>In the <a href="https://console.cloud.google.com">Google Cloud console</a>, pick or create a project with billing linked and enable the <b>Agent Platform API</b> (<code>aiplatform.googleapis.com</code>; Google renamed Vertex AI in 2026). Give the account the script runs as the roles <code>roles/aiplatform.user</code> and <code>roles/serviceusage.serviceUsageConsumer</code> on that project (Owner or Editor already covers both). Add the script property <span class="copy">VERTEX_PROJECT_ID<button type="button" data-copy="VERTEX_PROJECT_ID">Copy</button></span> with the project ID. Optional: <code>VERTEX_LOCATION</code>, default <code>us</code>. No key to manage, billed through Cloud billing, US processing.</td></tr>
+              <tr><td><b>API key</b></td><td>Create a key in <a href="https://aistudio.google.com">Google AI Studio</a> and add it as <code>GEMINI_API_KEY</code>. Simpler, but the AI Studio project needs prepaid credit; when it runs out, triage stops until it is topped up.</td></tr>
+            </tbody>
+          </table>
           <table>
             <thead><tr><th>Tab</th><th>Row</th><th>Set it to</th></tr></thead>
             <tbody>
@@ -436,13 +444,14 @@ const SHEETS = {
             <div class="shot win"><span class="cap">APPS SCRIPT · SCRIPT PROPERTIES · STEP 4</span>
               <div class="tb"><span class="logo gs"></span><span class="t">Vaulter</span><span class="m" style="margin-left:auto">Project Settings</span></div>
               <div class="settings"><h4>Script Properties</h4>
-                <div class="props"><div class="h"><span>Property</span><span>Value</span></div><div><span class="mono">GEMINI_API_KEY</span><span class="mono" style="color:var(--ui-muted)">AIza…your key…</span></div><div><span class="mono">DASHBOARD_URL</span><span class="mono" style="color:var(--ui-muted)">(added at stage 4)</span></div></div>
+                <div class="props"><div class="h"><span>Property</span><span>Value</span></div><div><span class="mono">VERTEX_PROJECT_ID</span><span class="mono" style="color:var(--ui-muted)">your-cloud-project-id</span></div><div><span class="mono">DASHBOARD_URL</span><span class="mono" style="color:var(--ui-muted)">(added at stage 4)</span></div></div>
                 <div style="display:flex;gap:8px"><span class="ui-btn">Add script property</span><span class="ui-btn pri">Save script properties</span></div>
               </div>
               <span class="co" style="left: 120px; top: 158px">4</span>
             </div>
           </div>
           <div class="files">
+            <span class="copy">VERTEX_PROJECT_ID<button type="button" data-copy="VERTEX_PROJECT_ID">Copy</button></span>
             <span class="copy">GEMINI_API_KEY<button type="button" data-copy="GEMINI_API_KEY">Copy</button></span>
             <span class="copy">DASHBOARD_URL<button type="button" data-copy="DASHBOARD_URL">Copy</button></span>
           </div>
@@ -452,7 +461,7 @@ const SHEETS = {
             <label><input type="checkbox" data-k="s3a">Setup: OUs, date range, schedule and Status = Active</label>
             <label><input type="checkbox" data-k="s3b">App_Config: alert recipients, from name, reply-to</label>
             <label><input type="checkbox" data-k="s3c">Access_List: my email with role Admin</label>
-            <label><input type="checkbox" data-k="s3d">GEMINI_API_KEY saved as a script property (or deliberately skipped)</label>
+            <label><input type="checkbox" data-k="s3d">VERTEX_PROJECT_ID or GEMINI_API_KEY saved as a script property (or AI triage deliberately skipped)</label>
           </div>
         </div></div>
         <div class="pager"><button class="btn" onclick="show('s2')">← Stage 2</button><button class="btn btn-1" onclick="show('s4')">Stage 4: Publish the dashboard →</button></div>
@@ -558,7 +567,9 @@ const SHEETS = {
               <tr><td>Run_Log: Vault POST failed (403)</td><td>The account lacks Vault privileges, or Gemini activity is not retained in Vault for those users</td><td>Grant Vault privileges in the Admin console; confirm Gemini is covered by Vault for the OU</td></tr>
               <tr><td>Exports never finish</td><td>Vault failed the export</td><td>Open Vault, find the matter and its Exports list. Run <code>clearPendingExports</code> from the editor to reset the queue, then Run import now again</td></tr>
               <tr><td>No alert email</td><td>No recipients, or the daily mail quota</td><td>Check App_Config Alert Recipients and the Alerted column in Run_Log</td></tr>
-              <tr><td>No AI verdicts</td><td><code>GEMINI_API_KEY</code> missing, or its project has the Generative Language API off</td><td>Add the property. Flags still appear without it, but none are filtered as false positives</td></tr>
+              <tr><td>No AI verdicts</td><td>Neither <code>VERTEX_PROJECT_ID</code> nor <code>GEMINI_API_KEY</code> is set. The flag's Notes say "AI review unavailable" with the reason when a call fails</td><td>Add one. Flags still appear without it, but none are filtered as false positives</td></tr>
+              <tr><td>Vertex AI error 403</td><td>The Agent Platform API (<code>aiplatform.googleapis.com</code>) is off in the project, or the script's account lacks <code>roles/aiplatform.user</code> or <code>roles/serviceusage.serviceUsageConsumer</code></td><td>Enable the API and grant both roles on the project in <code>VERTEX_PROJECT_ID</code></td></tr>
+              <tr><td>Gemini API error 402</td><td>The AI Studio project is out of prepaid credit</td><td>Add credit in AI Studio, or switch to Vertex AI</td></tr>
               <tr><td>A run stops at six minutes</td><td>The Apps Script execution cap</td><td>Expected. Exports are collected by the checker trigger instead of in the run</td></tr>
               <tr><td>Access Denied on the dashboard</td><td>The signed-in account is not on Access_List</td><td>Add it on the Access_List tab, or have an Admin add it on the Access page</td></tr>
             </tbody>

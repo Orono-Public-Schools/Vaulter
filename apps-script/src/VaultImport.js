@@ -125,7 +125,7 @@ function parseAndScanExport_(exportData, ouPath) {
   const turns   = parseExportRecords_(exportData, ouPath);
   const rules   = loadAlertRules_();
   const flagged = [];
-  const apiKey  = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  const aiBackend = getAiBackend_();
 
   // Load existing Request IDs from Flagged sheet to avoid duplicates
   const ss          = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -147,9 +147,9 @@ function parseAndScanExport_(exportData, ouPath) {
 
       // If AI key is available, verify before flagging
       let aiNote = '';
-      if (apiKey) {
+      if (aiBackend) {
         try {
-          const result = callGeminiReview_(apiKey, turn[6], match, rule.category);
+          const result = callGeminiReview_(aiBackend, turn[6], match, rule.category);
           if (result.severity === 'Likely False Positive') {
             Logger.log(`AI filtered false positive: "${match}" in "${turn[6].substring(0, 60)}"`);
             filtered.push([
@@ -169,7 +169,8 @@ function parseAndScanExport_(exportData, ouPath) {
           aiNote = `AI (${result.severity}): ${result.assessment} — ${result.reasoning}`;
         } catch (e) {
           Logger.log(`AI review error during import (flagging anyway): ${e.message}`);
-          // Fail safe — flag without AI note
+          // Fail safe: flag it, and say on the flag why there is no verdict
+          aiNote = `AI review unavailable: ${String(e.message).substring(0, 160)}`;
         }
       }
 

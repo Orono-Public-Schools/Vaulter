@@ -5,9 +5,11 @@
 // script is bound to, the Workspace customer is whoever runs it, and
 // per-install values (Gemini key, optional overrides) are Script
 // Properties: Project Settings → Script properties.
-//   GEMINI_API_KEY   recommended: AI triage filters false positives;
-//                    without it every keyword hit is flagged and the
-//                    dashboard's AI buttons are unavailable
+//   VERTEX_PROJECT_ID  recommended: Cloud project for AI triage via Vertex AI
+//   VERTEX_LOCATION    optional, default "us" (US multi-region)
+//   GEMINI_API_KEY     alternative to Vertex: an AI Studio key
+//   Without either, every keyword hit is flagged (no false-positive filter)
+//   and the dashboard's AI buttons are unavailable.
 //   SPREADSHEET_ID   optional, use a Sheet other than the bound one
 //   DASHBOARD_URL    optional, the deployed web app URL for the Sheet menu
 // ============================================================

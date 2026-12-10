@@ -362,12 +362,73 @@ function clearAllFlagged() {
 function reviewFlagWithAI(flagId, promptText, matchedKeyword, category) {
   const userEmail = Session.getActiveUser().getEmail();
   if (!isAuthorized_(userEmail)) throw new Error('Unauthorized');
-  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!apiKey) throw new Error('GEMINI_API_KEY not set in Script Properties.');
-  return { flagId, ...callGeminiReview_(apiKey, promptText, matchedKeyword, category) };
+  const backend = getAiBackend_();
+  if (!backend) throw new Error(AI_NOT_CONFIGURED);
+  return { flagId, ...callGeminiReview_(backend, promptText, matchedKeyword, category) };
 }
 
-function callGeminiReview_(apiKey, promptText, matchedKeyword, category) {
+// ── Gemini backends ──────────────────────────────────────────
+//
+// Two ways to reach Gemini, chosen by Script Properties:
+//   VERTEX_PROJECT_ID  a Google Cloud project with aiplatform.googleapis.com
+//                      (shown as "Agent Platform API" since 2026) on and
+//                      billing linked. Calls run as the script's account
+//                      (its OAuth token, no key). VERTEX_LOCATION is optional,
+//                      default "us" (US multi-region, processing stays in the US).
+//   GEMINI_API_KEY     an AI Studio key. Used when no Vertex project is set.
+
+const AI_NOT_CONFIGURED = 'AI triage is not configured: set VERTEX_PROJECT_ID or GEMINI_API_KEY in Script Properties.';
+
+function getAiBackend_() {
+  const props   = PropertiesService.getScriptProperties();
+  const project = (props.getProperty('VERTEX_PROJECT_ID') || '').trim();
+  if (project) {
+    return { kind: 'vertex', project, location: (props.getProperty('VERTEX_LOCATION') || 'us').trim() };
+  }
+  const key = (props.getProperty('GEMINI_API_KEY') || '').trim();
+  return key ? { kind: 'key', key } : null;
+}
+
+function vertexHost_(location) {
+  if (location === 'global') return 'https://aiplatform.googleapis.com';
+  if (location === 'us' || location === 'eu') return `https://aiplatform.${location}.rep.googleapis.com`;
+  return `https://${location}-aiplatform.googleapis.com`;
+}
+
+/** Sends one generateContent request and returns the model's text. */
+function callGemini_(backend, systemPrompt, userText, generationConfig) {
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ role: 'user', parts: [{ text: userText }] }],
+    generationConfig,
+  });
+
+  let url, headers = {};
+  if (backend.kind === 'vertex') {
+    url = `${vertexHost_(backend.location)}/v1/projects/${encodeURIComponent(backend.project)}`
+        + `/locations/${encodeURIComponent(backend.location)}/publishers/google/models/${GEMINI_MODEL}:generateContent`;
+    headers = {
+      Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+      // Bill and count quota against the Vertex project, not Apps Script's hidden one.
+      'x-goog-user-project': backend.project,
+    };
+  } else {
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(backend.key)}`;
+  }
+
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', headers, payload, muteHttpExceptions: true,
+  });
+  const label = backend.kind === 'vertex' ? 'Vertex AI' : 'Gemini API';
+  if (res.getResponseCode() !== 200) throw new Error(`${label} error ${res.getResponseCode()}: ${res.getContentText()}`);
+
+  const parts = JSON.parse(res.getContentText())?.candidates?.[0]?.content?.parts || [];
+  const raw = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+  if (!raw) throw new Error(`Empty response from ${label}.`);
+  return raw;
+}
+
+function callGeminiReview_(backend, promptText, matchedKeyword, category) {
   const systemPrompt = `You are a school safety analyst reviewing flagged student AI prompts at a K-12 school.
 Assess whether the flagged query is a genuine safety concern or a false positive.
 Consider: academic/educational intent = likely false positive. Specific personal operational detail = concern.
@@ -377,20 +438,9 @@ Respond ONLY with valid JSON: {"severity":"Genuine Concern"|"Likely False Positi
   // Truncate long prompts to avoid overrunning the token budget
   const truncated = promptText.length > 600 ? promptText.substring(0, 600) + '…' : promptText;
 
-  const payload = {
-    system_instruction: { parts: [{ text: systemPrompt }] },
-    contents: [{ role: 'user', parts: [{ text: `Prompt: "${truncated}"\nMatched keyword: "${matchedKeyword}"\nCategory: "${category}"` }] }],
-    generationConfig: { temperature: 0.2, maxOutputTokens: 2048, responseMimeType: 'application/json' },
-  };
-
-  const res = UrlFetchApp.fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-    { method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true }
-  );
-
-  if (res.getResponseCode() !== 200) throw new Error(`Gemini API error ${res.getResponseCode()}: ${res.getContentText()}`);
-  const raw = JSON.parse(res.getContentText())?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!raw) throw new Error('Empty response from Gemini.');
+  const raw = callGemini_(backend, systemPrompt,
+    `Prompt: "${truncated}"\nMatched keyword: "${matchedKeyword}"\nCategory: "${category}"`,
+    { temperature: 0.2, maxOutputTokens: 2048, responseMimeType: 'application/json' });
   try {
     return JSON.parse(raw);
   } catch (e) {
@@ -407,8 +457,8 @@ Respond ONLY with valid JSON: {"severity":"Genuine Concern"|"Likely False Positi
 function suggestAlertCriteria() {
   const userEmail = Session.getActiveUser().getEmail();
   if (!isAuthorized_(userEmail)) throw new Error('Unauthorized');
-  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!apiKey) throw new Error('GEMINI_API_KEY not set in Script Properties.');
+  const backend = getAiBackend_();
+  if (!backend) throw new Error(AI_NOT_CONFIGURED);
 
   const systemPrompt = `You are a K-12 school safety expert helping configure an AI monitoring system for student Gemini AI usage.
 Generate a comprehensive list of alert categories and keywords for flagging potentially harmful student prompts.
@@ -417,20 +467,9 @@ Use specific multi-word phrases (not single short words) to minimize false posit
 Respond ONLY with a valid JSON array: [{"category":"Category Name","keywords":"phrase1,phrase2,phrase3","severity":"Critical|High|Medium|Low","action":"Both|Email|Sheet"}]
 Include 8-10 categories with 6-10 specific keywords/phrases each.`;
 
-  const payload = {
-    system_instruction: { parts: [{ text: systemPrompt }] },
-    contents: [{ role: 'user', parts: [{ text: 'Generate K-12 student safety monitoring criteria for a Minnesota school district. Cover all major safety concern categories.' }] }],
-    generationConfig: { temperature: 0.3, maxOutputTokens: 2048, responseMimeType: 'application/json' },
-  };
-
-  const res = UrlFetchApp.fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-    { method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true }
-  );
-
-  if (res.getResponseCode() !== 200) throw new Error(`Gemini API error ${res.getResponseCode()}: ${res.getContentText()}`);
-  const raw = JSON.parse(res.getContentText())?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!raw) throw new Error('Empty response from Gemini.');
+  const raw = callGemini_(backend, systemPrompt,
+    'Generate K-12 student safety monitoring criteria for a Minnesota school district. Cover all major safety concern categories.',
+    { temperature: 0.3, maxOutputTokens: 2048, responseMimeType: 'application/json' });
   return JSON.parse(raw);
 }
 
@@ -518,7 +557,9 @@ function saveSettings(data) {
   };
   for (let i = 1; i < setupData.length; i++) {
     if (setupMap.hasOwnProperty(setupData[i][0])) {
-      setupSheet.getRange(i + 1, 2).setValue(setupMap[setupData[i][0]]);
+      const cell = setupSheet.getRange(i + 1, 2);
+      if (setupData[i][0] === 'Import Time (24h)') cell.setNumberFormat('@'); // keep "06:00" as text
+      cell.setValue(setupMap[setupData[i][0]]);
     }
   }
 
@@ -665,11 +706,11 @@ function normalizeTime_(val) {
     const m = String(val.getMinutes()).padStart(2, '0');
     return `${h}:${m}`;
   }
-  const s = String(val).trim();
-  // Already HH:MM or H:MM
-  if (/^\d{1,2}:\d{2}$/.test(s)) {
-    const [h, m] = s.split(':');
-    return `${h.padStart(2, '0')}:${m}`;
-  }
-  return '06:00';
+  // HH:MM, H:MM, H:MM:SS, optionally with AM/PM (how Sheets displays a time cell)
+  const t = String(val).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);
+  if (!t) return '06:00';
+  let h = parseInt(t[1], 10);
+  if (t[3]) h = (h % 12) + (/p/i.test(t[3]) ? 12 : 0);
+  if (h > 23) return '06:00';
+  return `${String(h).padStart(2, '0')}:${t[2]}`;
 }
