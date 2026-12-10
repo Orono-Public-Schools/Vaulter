@@ -5,7 +5,9 @@
 // script is bound to, the Workspace customer is whoever runs it, and
 // per-install values (Gemini key, optional overrides) are Script
 // Properties: Project Settings → Script properties.
-//   GEMINI_API_KEY   optional, enables AI triage
+//   GEMINI_API_KEY   recommended: AI triage filters false positives;
+//                    without it every keyword hit is flagged and the
+//                    dashboard's AI buttons are unavailable
 //   SPREADSHEET_ID   optional, use a Sheet other than the bound one
 //   DASHBOARD_URL    optional, the deployed web app URL for the Sheet menu
 // ============================================================
@@ -23,6 +25,11 @@ const SHEETS = {
   AI_FILTERED:   'AI_Filtered',
   ACCESS_LIST:   'Access_List',
 };
+
+// Gemini model for triage and keyword suggestions. Use a stable model,
+// not a -preview one: previews can be retired on short notice.
+// Current list: https://aistudio.google.com/docs/models
+const GEMINI_MODEL = 'gemini-3.6-flash';
 
 // Admin SDK alias for "the customer of the signed-in admin".
 const CUSTOMER_ID = 'my_customer';

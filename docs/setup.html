@@ -235,7 +235,7 @@
             <li><b>Google Workspace for Education</b> with Gemini turned on for the student organizational units you want to watch.</li>
             <li><b>Vault licenses</b> for those students. Vault is where Gemini activity is retained; without it, every export comes back empty.</li>
             <li><b>A super-admin account</b> with Vault privileges (manage matters, manage exports) and Admin SDK read. Everything runs as this account.</li>
-            <li><b>Optional: a Gemini API key</b> from <a href="https://aistudio.google.com">Google AI Studio</a> for the triage step. Without it, matches are still flagged, just without an AI verdict.</li>
+            <li><b>A Gemini API key</b> (recommended) from <a href="https://aistudio.google.com">Google AI Studio</a> for the triage step, which sets aside false positives such as a student asking about a history assignment. Vaulter runs without one, but every keyword hit then reaches counselors and the dashboard's AI review buttons are unavailable.</li>
           </ul>
           <details class="acc">
             <summary><span class="acc-title">Using an AI coding agent? Paste this prompt</span><span class="acc-sub">Claude Code, Gemini CLI, Codex or similar</span><span class="acc-chev" aria-hidden="true">▾</span></summary>
@@ -558,7 +558,7 @@ const SHEETS = {
               <tr><td>Run_Log: Vault POST failed (403)</td><td>The account lacks Vault privileges, or Gemini activity is not retained in Vault for those users</td><td>Grant Vault privileges in the Admin console; confirm Gemini is covered by Vault for the OU</td></tr>
               <tr><td>Exports never finish</td><td>Vault failed the export</td><td>Open Vault, find the matter and its Exports list. Run <code>clearPendingExports</code> from the editor to reset the queue, then Run import now again</td></tr>
               <tr><td>No alert email</td><td>No recipients, or the daily mail quota</td><td>Check App_Config Alert Recipients and the Alerted column in Run_Log</td></tr>
-              <tr><td>No AI verdicts</td><td><code>GEMINI_API_KEY</code> missing, or its project has the Generative Language API off</td><td>Add the property; flags still appear without it</td></tr>
+              <tr><td>No AI verdicts</td><td><code>GEMINI_API_KEY</code> missing, or its project has the Generative Language API off</td><td>Add the property. Flags still appear without it, but none are filtered as false positives</td></tr>
               <tr><td>A run stops at six minutes</td><td>The Apps Script execution cap</td><td>Expected. Exports are collected by the checker trigger instead of in the run</td></tr>
               <tr><td>Access Denied on the dashboard</td><td>The signed-in account is not on Access_List</td><td>Add it on the Access_List tab, or have an Admin add it on the Access page</td></tr>
             </tbody>

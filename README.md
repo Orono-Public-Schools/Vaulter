@@ -26,8 +26,9 @@ until a reviewer clicks Reveal.
 - Google Workspace for Education with Gemini on for students and Vault licenses for them.
 - A super-admin with Vault privileges. The script runs as that account; there is no service account
   or Cloud project to set up.
-- Optionally a Gemini API key from Google AI Studio. Without it, matches are flagged without an AI
-  verdict.
+- A Gemini API key from Google AI Studio (recommended). It lets Gemini review each keyword match and
+  set aside the false positives. Vaulter runs without one, but then every keyword hit goes to
+  counselors and the dashboard's AI review buttons are unavailable.
 
 ## Setting it up
 
@@ -53,7 +54,7 @@ With clasp: `clasp push`, then `clasp deploy -i <deployment id> -d "<note>"`.
 
 | Property | Required | What it does |
 |---|---|---|
-| `GEMINI_API_KEY` | no | Enables AI triage at import and in the dashboard |
+| `GEMINI_API_KEY` | recommended | Enables AI triage at import and in the dashboard; without it every keyword hit is flagged |
 | `DASHBOARD_URL` | no | The deployed web app URL, for the Sheet's Vaulter menu |
 | `SPREADSHEET_ID` | no | Use a Sheet other than the one the script is bound to |
 | `VAULT_MATTER_ID`, `PENDING_EXPORTS` | set by the script | The Vault matter it created and exports in flight |

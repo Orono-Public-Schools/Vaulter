@@ -384,7 +384,7 @@ Respond ONLY with valid JSON: {"severity":"Genuine Concern"|"Likely False Positi
   };
 
   const res = UrlFetchApp.fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
     { method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true }
   );
 
@@ -424,7 +424,7 @@ Include 8-10 categories with 6-10 specific keywords/phrases each.`;
   };
 
   const res = UrlFetchApp.fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
     { method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true }
   );
 
