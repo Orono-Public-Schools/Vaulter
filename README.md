@@ -62,6 +62,7 @@ With clasp: `clasp push`, then `clasp deploy -i <deployment id> -d "<note>"`.
 |---|---|---|
 | `VERTEX_PROJECT_ID` | recommended | Cloud project for AI triage through Vertex AI; used in preference to the key |
 | `VERTEX_LOCATION` | no | Vertex location, default `us` (US multi-region) |
+| `GEMINI_MODEL` | no | Overrides the Gemini model. If calls return 404, run `testAiAccess` from the editor to see which models and locations answer |
 | `GEMINI_API_KEY` | alternative | AI Studio key for AI triage when no Vertex project is set. Without either, every keyword hit is flagged |
 | `DASHBOARD_URL` | no | The deployed web app URL, for the Sheet's Vaulter menu |
 | `SPREADSHEET_ID` | no | Use a Sheet other than the one the script is bound to |

@@ -8,6 +8,7 @@
 //   VERTEX_PROJECT_ID  recommended: Cloud project for AI triage via Vertex AI
 //   VERTEX_LOCATION    optional, default "us" (US multi-region)
 //   GEMINI_API_KEY     alternative to Vertex: an AI Studio key
+//   GEMINI_MODEL       optional, overrides the model below
 //   Without either, every keyword hit is flagged (no false-positive filter)
 //   and the dashboard's AI buttons are unavailable.
 //   SPREADSHEET_ID   optional, use a Sheet other than the bound one
@@ -31,7 +32,10 @@ const SHEETS = {
 // Gemini model for triage and keyword suggestions. Use a stable model,
 // not a -preview one: previews can be retired on short notice.
 // Current list: https://aistudio.google.com/docs/models
-const GEMINI_MODEL = 'gemini-3.6-flash';
+// The GEMINI_MODEL script property overrides it, for when a model is not
+// offered to a project or location, or Google retires one before a code update.
+const GEMINI_MODEL = (PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || '').trim()
+  || 'gemini-3.6-flash';
 
 // Admin SDK alias for "the customer of the signed-in admin".
 const CUSTOMER_ID = 'my_customer';

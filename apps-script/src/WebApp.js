@@ -428,6 +428,39 @@ function callGemini_(backend, systemPrompt, userText, generationConfig) {
   return raw;
 }
 
+/**
+ * Diagnostic: run from the script editor when AI triage fails. Tries the
+ * configured backend, then (for Vertex) a few models at a few locations,
+ * and logs which ones answer. Sends no student data.
+ */
+function testAiAccess() {
+  const backend = getAiBackend_();
+  if (!backend) { Logger.log(AI_NOT_CONFIGURED); return; }
+  const models = [...new Set([GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'])];
+  const locations = backend.kind === 'vertex'
+    ? [...new Set([backend.location, 'global', 'us', 'us-central1'])]
+    : ['(api key)'];
+  Logger.log(`Backend: ${backend.kind}${backend.project ? ' / project ' + backend.project : ''}`);
+  for (const loc of locations) {
+    for (const model of models) {
+      const url = backend.kind === 'vertex'
+        ? `${vertexHost_(loc)}/v1/projects/${encodeURIComponent(backend.project)}/locations/${encodeURIComponent(loc)}/publishers/google/models/${model}:generateContent`
+        : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(backend.key)}`;
+      const headers = backend.kind === 'vertex'
+        ? { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': backend.project }
+        : {};
+      const res = UrlFetchApp.fetch(url, {
+        method: 'post', contentType: 'application/json', headers, muteHttpExceptions: true,
+        payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }], generationConfig: { maxOutputTokens: 256 } }),
+      });
+      const code = res.getResponseCode();
+      let msg = '';
+      if (code !== 200) { try { msg = JSON.parse(res.getContentText()).error.message.substring(0, 140); } catch (e) { msg = res.getContentText().substring(0, 140); } }
+      Logger.log(`${code === 200 ? 'OK ' : 'ERR'} ${code}  ${loc.padEnd(12)} ${model.padEnd(24)} ${msg}`);
+    }
+  }
+}
+
 function callGeminiReview_(backend, promptText, matchedKeyword, category) {
   const systemPrompt = `You are a school safety analyst reviewing flagged student AI prompts at a K-12 school.
 Assess whether the flagged query is a genuine safety concern or a false positive.
