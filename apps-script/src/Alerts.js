@@ -82,7 +82,8 @@ function getPendingAlertRows_() {
   const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 14).getValues();
   return data
     .map((r, i) => ({ row: r, sheetRow: i + 2 }))
-    .filter(({ row }) => row[9] === 'FALSE' || row[9] === false); // col J: Alert Sent
+    .filter(({ row }) => (row[9] === 'FALSE' || row[9] === false) // col J: Alert Sent
+      && !isTrue_(row[11]));                                       // col L: already reviewed or cleared
 }
 
 function markAlertsAsSent_(rows) {

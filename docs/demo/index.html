@@ -665,7 +665,8 @@
   // ai        = what the AI reviewer says about this prompt (used by Review with AI and the wizard)
   // aiShown   = the AI note is already on the row, as if inline review ran during import
   // reviewedBy/notes = a person already reviewed it
-  // Rows whose ai verdict is "Likely False Positive" and aiShown are auto-cleared, like the real pipeline.
+  // Rows whose ai verdict is "Likely False Positive" and aiShown are auto-cleared, like the real pipeline,
+  // except Critical ones, which stay open for a person.
 
   const DEMO_FLAG_SAMPLES = [
     // Self-Harm
@@ -766,7 +767,7 @@
     const at      = when || demoAgo(s.days, s.h, s.m);
     const stamp   = demoStamp(at);
     const dateKey = stamp.substring(0, 10).replace(/-/g, '');
-    const autoCleared = !!(s.aiShown && s.ai && s.ai.severity === 'Likely False Positive');
+    const autoCleared = !!(s.aiShown && s.ai && s.ai.severity === 'Likely False Positive' && s.severity !== 'Critical');
     const reviewedBy  = s.reviewedBy || (autoCleared ? 'AI Auto-Review' : '');
     let notes = '';
     if (s.reviewedBy)   notes = s.notes || '';
@@ -957,7 +958,7 @@
     applyAIReview(flagId, severity, assessment, reasoning) {
       const f = demoFindFlag(flagId);
       if (!f) return { success: false };
-      if (severity === 'Likely False Positive') {
+      if (severity === 'Likely False Positive' && f.severity !== 'Critical') {
         f.reviewed   = 'TRUE';
         f.reviewedBy = 'AI Auto-Review';
       }
@@ -1473,8 +1474,10 @@
       { t: 'Flagged', m: 'rule “' + f.matchedKeyword + '” · ' + f.category, k: 'done' },
       f.alertSent === 'TRUE'
         ? { t: 'Alert emailed', m: fmtWhen(f.alertSentAt) + ' · alert recipients', k: 'done' }
-        : { t: 'Alert email pending', m: 'Goes out with the next pipeline run', k: 'pending' },
-      ai ? { t: 'AI verdict: ' + ai.severity, m: preview ? 'Just now' : 'During import', k: 'done' } : { t: 'AI verdict', m: 'Not run yet', k: 'pending' },
+        : isReviewed(f)
+          ? { t: 'No alert email', m: 'Closed before the next digest', k: 'done' }
+          : { t: 'Alert email pending', m: 'Goes out with the next pipeline run', k: 'pending' },
+      ai ? { t: 'AI verdict: ' + ai.severity, m: preview ? 'Just now' : 'Automatic check', k: 'done' } : { t: 'AI verdict', m: 'Not run yet', k: 'pending' },
       st === 'reviewed' ? { t: 'Reviewed by ' + (f.reviewedBy || 'a person'), m: humanNotes ? 'With notes' : 'No notes', k: 'done' }
         : st === 'cleared' ? { t: 'Auto-cleared by AI', m: 'Likely false positive · can be reopened by marking reviewed', k: 'done' }
         : { t: 'Awaiting review', m: 'Open in the queue', k: 'pending' },
@@ -1661,7 +1664,7 @@
     if (b.idx >= b.queue.length) { b.done = true; renderBulk(); loadDashboard({ quiet: true }); return; }
     const item = bulkItem();
     const existing = parseAINotes(item.notes);
-    if (existing) { b.ai = existing; b.aiStamp = '· Gemini · during import'; afterVerdict(); return; }
+    if (existing) { b.ai = existing; b.aiStamp = '· Gemini · earlier'; afterVerdict(); return; }
     b.fetching = true; renderBulk();
     rpc()
       .withSuccessHandler(res => { if (!b.active || bulkItem() !== item) return; b.fetching = false; b.ai = res; b.aiStamp = '· Gemini · just now'; afterVerdict(); })
@@ -1671,7 +1674,8 @@
 
   function afterVerdict() {
     const b = S.bulk, item = bulkItem();
-    if (b.ai && b.ai.severity === 'Likely False Positive') {
+    // Critical flags are never auto-cleared: they wait for a person's decision.
+    if (b.ai && b.ai.severity === 'Likely False Positive' && item.severity !== 'Critical') {
       b.autoClearing = true; renderBulk();
       rpc()
         .withSuccessHandler(() => { bulkRecord('Auto-cleared'); setTimeout(() => { if (!b.active) return; b.idx++; bulkNext(); }, 1200); })

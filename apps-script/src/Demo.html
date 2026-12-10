@@ -37,7 +37,8 @@
   // ai        = what the AI reviewer says about this prompt (used by Review with AI and the wizard)
   // aiShown   = the AI note is already on the row, as if inline review ran during import
   // reviewedBy/notes = a person already reviewed it
-  // Rows whose ai verdict is "Likely False Positive" and aiShown are auto-cleared, like the real pipeline.
+  // Rows whose ai verdict is "Likely False Positive" and aiShown are auto-cleared, like the real pipeline,
+  // except Critical ones, which stay open for a person.
 
   const DEMO_FLAG_SAMPLES = [
     // Self-Harm
@@ -138,7 +139,7 @@
     const at      = when || demoAgo(s.days, s.h, s.m);
     const stamp   = demoStamp(at);
     const dateKey = stamp.substring(0, 10).replace(/-/g, '');
-    const autoCleared = !!(s.aiShown && s.ai && s.ai.severity === 'Likely False Positive');
+    const autoCleared = !!(s.aiShown && s.ai && s.ai.severity === 'Likely False Positive' && s.severity !== 'Critical');
     const reviewedBy  = s.reviewedBy || (autoCleared ? 'AI Auto-Review' : '');
     let notes = '';
     if (s.reviewedBy)   notes = s.notes || '';
@@ -329,7 +330,7 @@
     applyAIReview(flagId, severity, assessment, reasoning) {
       const f = demoFindFlag(flagId);
       if (!f) return { success: false };
-      if (severity === 'Likely False Positive') {
+      if (severity === 'Likely False Positive' && f.severity !== 'Critical') {
         f.reviewed   = 'TRUE';
         f.reviewedBy = 'AI Auto-Review';
       }

@@ -18,7 +18,8 @@ Vault export → parse prompts → keyword rules → Gemini triage → email dig
 A scheduled run asks Vault for the Gemini activity since the last run, waits for the export, reads
 each prompt in memory and keeps only the ones that match a keyword rule. Each match goes to Gemini
 for triage: likely false positives land in a log, everything else is written to the `Flagged` tab,
-emailed to the counselors and waits in the dashboard queue. Students are masked in the dashboard
+emailed to the counselors and waits in the dashboard queue. Matches on a Critical rule (self-harm by
+default) are never set aside by the AI: they always reach the queue, with the AI's opinion as a note. Students are masked in the dashboard
 until a reviewer clicks Reveal.
 
 ## What you need

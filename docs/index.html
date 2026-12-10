@@ -98,7 +98,7 @@
           <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <div class="step"><b>Keyword rules</b><span>prompts read in memory; no match, dropped</span></div>
           <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div class="step"><b>Gemini triage</b><span>real concern or not? likely false positives go to a log</span></div>
+          <div class="step"><b>Gemini triage</b><span>real concern or not? likely false positives go to a log, except on Critical rules</span></div>
           <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <div class="step main"><b>Counselor review</b><span>email alert plus the dashboard queue</span></div>
         </div>
@@ -124,7 +124,7 @@
           <li><b>Students are masked</b> until the reviewer clicks Reveal, one flag at a time.</li>
         </ul>
         <ul>
-          <li><b>Bulk review</b> steps through everything unreviewed with the AI verdict beside each prompt and three choices: Confirm, Dismiss or Skip. Likely false positives clear themselves.</li>
+          <li><b>Bulk review</b> steps through everything unreviewed with the AI verdict beside each prompt and three choices: Confirm, Dismiss or Skip. Likely false positives clear themselves, except Critical ones, which always wait for a person.</li>
           <li><b>Seven-day stats and a 14-day activity chart</b>: flagged, unreviewed, critical open, share cleared by AI.</li>
           <li><b>Demo mode</b> swaps in fictional sample data so the tool can be shown without exposing a real student. It is what you see above.</li>
         </ul>

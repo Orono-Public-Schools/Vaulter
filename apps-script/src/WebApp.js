@@ -127,6 +127,9 @@ function readFlags_(ss) {
 
 function isTrue_(v) { return v === true || v === 'TRUE'; }
 
+/** Critical flags are never auto-cleared by the AI: a person always looks. */
+function isCriticalSeverity_(v) { return String(v || '').trim().toLowerCase() === 'critical'; }
+
 /** Sheet cells may come back as Date objects; the client wants strings. */
 function cellString_(v) {
   if (v instanceof Date) return v.toISOString();
@@ -325,7 +328,8 @@ function applyAIReview(flagId, severity, assessment, reasoning) {
   for (let i = 1; i < rows.length; i++) {
     if (rows[i][0] !== flagId) continue;
     const note = `AI (${severity}): ${assessment} — ${reasoning}`;
-    if (severity === 'Likely False Positive') {
+    // The AI never closes a Critical flag; a person does (markReviewed).
+    if (severity === 'Likely False Positive' && !isCriticalSeverity_(rows[i][8])) {
       sheet.getRange(i + 1, 12).setValue('TRUE');
       sheet.getRange(i + 1, 13).setValue('AI Auto-Review');
     }

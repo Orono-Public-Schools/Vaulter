@@ -86,7 +86,8 @@ function retriageBacklog() {
         if (sheet.getRange(t.row, 1).getValue() !== t.r[0]) return;
 
         const note = `AI (${result.severity}): ${result.assessment} — ${result.reasoning}`;
-        if (result.severity === 'Likely False Positive') {
+        // Critical flags stay open for a person; the AI's opinion is only a note.
+        if (result.severity === 'Likely False Positive' && !isCriticalSeverity_(t.r[8])) {
           sheet.getRange(t.row, 12, 1, 3).setValues([['TRUE', 'AI Auto-Review', note]]);
           dismissed++;
         } else {

@@ -150,7 +150,9 @@ function parseAndScanExport_(exportData, ouPath) {
       if (aiBackend) {
         try {
           const result = callGeminiReview_(aiBackend, turn[6], match, rule.category);
-          if (result.severity === 'Likely False Positive') {
+          // Critical rules (self-harm and the like) always reach a person:
+          // the AI's opinion goes on the flag as a note instead.
+          if (result.severity === 'Likely False Positive' && !isCriticalSeverity_(rule.severity)) {
             Logger.log(`AI filtered false positive: "${match}" in "${turn[6].substring(0, 60)}"`);
             filtered.push([
               new Date(),        // Filtered At
