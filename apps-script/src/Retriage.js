@@ -16,6 +16,8 @@
 const RETRIAGE_BATCH       = 10;               // requests sent together with fetchAll
 const RETRIAGE_BUDGET_MS   = 4.5 * 60 * 1000;  // stop well inside the 6-minute cap
 const RETRIAGE_RUNNING_KEY = 'RETRIAGE_RUNNING_SINCE';
+const RETRIAGE_STALLS_KEY  = 'RETRIAGE_STALLED_RUNS';  // consecutive runs that reviewed nothing
+const RETRIAGE_MAX_STALLS  = 3;
 
 function retriageBacklog() {
   const backend = getAiBackend_();
@@ -45,8 +47,23 @@ function retriageBacklog() {
     for (let i = 0; i < todo.length; i += RETRIAGE_BATCH) {
       if (Date.now() - start > RETRIAGE_BUDGET_MS) break;
       const batch = todo.slice(i, i + RETRIAGE_BATCH);
-      const responses = UrlFetchApp.fetchAll(
-        batch.map(t => reviewRequest_(backend, t.r[5], t.r[7], t.r[6])));
+      const requests = batch.map(t => reviewRequest_(backend, t.r[5], t.r[7], t.r[6]));
+      // A network failure ("Address unavailable", DNS, timeout) throws instead
+      // of returning a response. Retry once, then end this run and let the
+      // next one carry on.
+      let responses;
+      try {
+        responses = UrlFetchApp.fetchAll(requests);
+      } catch (e) {
+        Utilities.sleep(5000);
+        try {
+          responses = UrlFetchApp.fetchAll(requests);
+        } catch (e2) {
+          failed += batch.length;
+          lastError = String(e2.message).substring(0, 200);
+          break;
+        }
+      }
 
       responses.forEach((res, j) => {
         const t = batch[j];
@@ -78,7 +95,7 @@ function retriageBacklog() {
         reviewed++;
       });
 
-      // Every call failing (quota, billing, permissions): stop rather than spin.
+      // Every call failing (quota, billing, permissions): end this run early.
       if (reviewed === 0 && failed >= RETRIAGE_BATCH * 2) break;
     }
 
@@ -87,12 +104,16 @@ function retriageBacklog() {
     Logger.log(`Retriage: reviewed ${reviewed} (${dismissed} likely false positives marked reviewed), `
       + `${failed} failed, ${left} left.` + (lastError ? ` Last error: ${lastError}` : ''));
 
-    if (left > 0 && reviewed > 0) {
+    const stalls = reviewed > 0 ? 0 : Number(props.getProperty(RETRIAGE_STALLS_KEY) || 0) + 1;
+    props.setProperty(RETRIAGE_STALLS_KEY, String(stalls));
+    if (left > 0 && stalls < RETRIAGE_MAX_STALLS) {
       ScriptApp.newTrigger('retriageBacklog').timeBased().after(60 * 1000).create();
       Logger.log('Retriage: continuing in about a minute.');
     } else if (left > 0) {
-      Logger.log('Retriage: stopped because no call succeeded. Fix the error above, then run again.');
+      props.deleteProperty(RETRIAGE_STALLS_KEY);
+      Logger.log(`Retriage: stopped after ${RETRIAGE_MAX_STALLS} runs in a row with no successful call. Fix the error above, then run again.`);
     } else {
+      props.deleteProperty(RETRIAGE_STALLS_KEY);
       Logger.log('Retriage: backlog done.');
     }
   } finally {
