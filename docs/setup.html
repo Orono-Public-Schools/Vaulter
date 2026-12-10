@@ -299,6 +299,7 @@ Work through the guide with me, in order:
             <span class="copy">Alerts.js<button type="button" data-copy="Alerts.js">Copy</button></span>
             <span class="copy">Scheduler.js<button type="button" data-copy="Scheduler.js">Copy</button></span>
             <span class="copy">SheetSetup.js<button type="button" data-copy="SheetSetup.js">Copy</button></span>
+            <span class="copy">Retriage.js<button type="button" data-copy="Retriage.js">Copy</button></span>
             <span class="copy">WebApp.js<button type="button" data-copy="WebApp.js">Copy</button></span>
             <span class="copy">index.html<button type="button" data-copy="index.html">Copy</button></span>
             <span class="copy">Demo.html<button type="button" data-copy="Demo.html">Copy</button></span>
@@ -319,7 +320,7 @@ Work through the guide with me, in order:
               <div class="tb"><span class="logo gs"></span><span class="t">Vaulter</span><span class="m" style="margin-left:auto">Deploy ▾</span></div>
               <div class="ide">
                 <div class="icons"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-                <div class="side"><div class="h">FILES <b>+</b></div><div class="f x">Code.gs</div><div class="f on">Config.js</div><div class="f">Auth.js</div><div class="f">VaultImport.js</div><div class="f">Scanner.js</div><div class="f">Alerts.js</div><div class="f">Scheduler.js</div><div class="f">SheetSetup.js</div><div class="f">WebApp.js</div><div class="f">index.html</div><div class="f">Demo.html</div><div class="f">appsscript.json</div></div>
+                <div class="side"><div class="h">FILES <b>+</b></div><div class="f x">Code.gs</div><div class="f on">Config.js</div><div class="f">Auth.js</div><div class="f">VaultImport.js</div><div class="f">Scanner.js</div><div class="f">Alerts.js</div><div class="f">Scheduler.js</div><div class="f">SheetSetup.js</div><div class="f">Retriage.js</div><div class="f">WebApp.js</div><div class="f">index.html</div><div class="f">Demo.html</div><div class="f">appsscript.json</div></div>
                 <div class="main"><div class="code">// Config.js — Central constants.
 const SPREADSHEET_ID = …
 const SHEETS = {
@@ -339,12 +340,12 @@ const SHEETS = {
             <div class="settings"><h4>General settings</h4><div class="cb"><i>✓</i>Show "appsscript.json" manifest file in editor</div><div class="cb"><i class="off"></i>Enable Chrome V8 runtime</div><h4 style="margin-top:6px">IDs</h4><div class="fld"><span>Script ID</span><span class="in url">1AbC…your script id…xYz</span></div></div>
           </div>
 
-          <div class="done"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="8" stroke="currentColor" stroke-width="1.6"/><path d="m5.5 9.5 2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Done when</b> the Files list shows exactly the eleven names and Code.gs is gone. Nothing in the code needs editing for your district: the script finds its own Sheet because it is bound to it.</span></div>
+          <div class="done"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="8" stroke="currentColor" stroke-width="1.6"/><path d="m5.5 9.5 2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Done when</b> the Files list shows exactly the twelve names and Code.gs is gone. Nothing in the code needs editing for your district: the script finds its own Sheet because it is bound to it.</span></div>
           <h2 class="sub">Checklist</h2>
           <div class="check">
             <label><input type="checkbox" data-k="s1a">Sheet created and named Vaulter</label>
             <label><input type="checkbox" data-k="s1b">Manifest file shown in the editor</label>
-            <label><input type="checkbox" data-k="s1c">All eleven files added with matching names, Code.gs deleted</label>
+            <label><input type="checkbox" data-k="s1c">All twelve files added with matching names, Code.gs deleted</label>
             <label><input type="checkbox" data-k="s1d">appsscript.json contents replaced with the repo's</label>
           </div>
         </div></div>
@@ -360,7 +361,7 @@ const SHEETS = {
           <ol class="steps">
             <li><span class="co">1</span><span>In the editor toolbar, open the function dropdown and pick <code>setupSheets</code>.</span></li>
             <li><span class="co">2</span><span>Press <b>Run</b>.</span></li>
-            <li><span class="co">3</span><span>A permissions prompt appears the first time. Choose your admin account, review the scopes and press <b>Allow</b>. It asks for Vault, Admin SDK read, Sheets, Gmail send and triggers, all on your own account.</span></li>
+            <li><span class="co">3</span><span>A permissions prompt appears the first time. Choose your admin account, review the scopes and press <b>Allow</b>. It asks for Vault, Admin SDK read, Sheets, Gmail send, triggers, Cloud Storage read (to download Vault exports) and Google Cloud (for Vertex AI triage), all on your own account.</span></li>
             <li><span class="co">4</span><span>Switch back to the Sheet tab in your browser.</span></li>
           </ol>
           <h2 class="sub">Where to click</h2>
@@ -369,7 +370,7 @@ const SHEETS = {
               <div class="tb"><span class="logo gs"></span><span class="t">Vaulter</span></div>
               <div class="ide" style="min-height: 180px">
                 <div class="icons"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-                <div class="side"><div class="h">FILES <b>+</b></div><div class="f">Config.js</div><div class="f">Auth.js</div><div class="f">VaultImport.js</div><div class="f">Scanner.js</div><div class="f">Alerts.js</div><div class="f">Scheduler.js</div><div class="f on">SheetSetup.js</div><div class="f">WebApp.js</div></div>
+                <div class="side"><div class="h">FILES <b>+</b></div><div class="f">Config.js</div><div class="f">Auth.js</div><div class="f">VaultImport.js</div><div class="f">Scanner.js</div><div class="f">Alerts.js</div><div class="f">Scheduler.js</div><div class="f on">SheetSetup.js</div><div class="f">Retriage.js</div><div class="f">WebApp.js</div></div>
                 <div class="main"><div class="bar2"><span class="ui-btn">Debug</span><span class="ui-btn sel">setupSheets</span><span class="ui-btn pri">▶ Run</span></div><div class="code">function setupSheets() {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   setupVaultDataSheet_(ss);
@@ -380,7 +381,7 @@ const SHEETS = {
               <span class="co" style="left: 442px; top: 36px">2</span>
             </div>
             <div class="shot" style="background:#e9ebef; padding: 0 0 12px"><span class="cap">PERMISSIONS PROMPT · STEP 3</span>
-              <div class="dlg" style="margin-top: 36px"><div class="dh">Vaulter wants to access your Google Account</div><div class="db"><div style="font-size:12px;color:var(--ui-muted)">This will allow Vaulter to:</div><div class="scopes"><span>See, edit, create, and delete your spreadsheets</span><span>Manage your eDiscovery data (Vault)</span><span>View organizational units on your domain</span><span>Send email on your behalf</span><span>Connect to an external service</span><span>Allow this application to run when you are not present</span></div></div><div class="df"><span class="ui-btn">Cancel</span><span class="ui-btn pri">Allow</span></div></div>
+              <div class="dlg" style="margin-top: 36px"><div class="dh">Vaulter wants to access your Google Account</div><div class="db"><div style="font-size:12px;color:var(--ui-muted)">This will allow Vaulter to:</div><div class="scopes"><span>See, edit, create, and delete your spreadsheets</span><span>Manage your eDiscovery data (Vault)</span><span>View organizational units on your domain</span><span>Send email on your behalf</span><span>Connect to an external service</span><span>View your data in Google Cloud Storage</span><span>See, edit, configure, and delete your Google Cloud data</span><span>Allow this application to run when you are not present</span></div></div><div class="df"><span class="ui-btn">Cancel</span><span class="ui-btn pri">Allow</span></div></div>
               <span class="co" style="right: 30px; bottom: 32px">3</span>
             </div>
           </div>
@@ -429,7 +430,7 @@ const SHEETS = {
               <tr><td>Setup</td><td>Status</td><td><code>Active</code></td></tr>
               <tr><td><b>App_Config</b></td><td>Alert Recipients</td><td>Comma-separated counselor and admin emails</td></tr>
               <tr><td>App_Config</td><td>From Name, Reply-To</td><td>How the alert email appears</td></tr>
-              <tr><td><b>Alerts_Config</b></td><td>each row</td><td>Keep or edit the six defaults. Multi-word phrases cut false positives</td></tr>
+              <tr><td><b>Alerts_Config</b></td><td>each row</td><td>Keep or edit the six defaults. Multi-word phrases cut false positives. Matches on a Critical rule always reach a person, even when the AI calls them harmless</td></tr>
               <tr><td><b>Access_List</b></td><td>each row</td><td>Your email with <code>Admin</code>, then each reviewer with <code>Viewer</code> or <code>Admin</code></td></tr>
             </tbody>
           </table>
@@ -569,6 +570,7 @@ const SHEETS = {
               <tr><td>No alert email</td><td>No recipients, or the daily mail quota</td><td>Check App_Config Alert Recipients and the Alerted column in Run_Log</td></tr>
               <tr><td>No AI verdicts</td><td>Neither <code>VERTEX_PROJECT_ID</code> nor <code>GEMINI_API_KEY</code> is set. The flag's Notes say "AI review unavailable" with the reason when a call fails</td><td>Add one. Flags still appear without it, but none are filtered as false positives</td></tr>
               <tr><td>Many flags in the queue with no AI verdict</td><td>They were imported while AI triage was off or failing</td><td>Fix the AI setup, then run <code>retriageBacklog</code> from the editor once. It reviews them in batches and keeps going on its own until done; likely false positives are marked reviewed by AI Auto-Review</td></tr>
+              <tr><td>Queue still full of flags from an OU you stopped importing</td><td>Removing an OU from Setup stops new imports but keeps its old flags</td><td>Run <code>removeFlagsOutsideImportedOUs</code> from the editor. It deletes flags whose OU is no longer in Setup's OUs to Import and logs how many it removed</td></tr>
               <tr><td>Vertex AI error 404, "Publisher model … not found"</td><td>That model is not offered to the project at that location</td><td>Run <code>testAiAccess</code> from the editor: it logs which models and locations answer. Set <code>GEMINI_MODEL</code> and <code>VERTEX_LOCATION</code> to a pair that does</td></tr>
               <tr><td>Vertex AI error 403</td><td>The Agent Platform API (<code>aiplatform.googleapis.com</code>) is off in the project, or the script's account lacks <code>roles/aiplatform.user</code> or <code>roles/serviceusage.serviceUsageConsumer</code></td><td>Enable the API and grant both roles on the project in <code>VERTEX_PROJECT_ID</code></td></tr>
               <tr><td>Gemini API error 402</td><td>The AI Studio project is out of prepaid credit</td><td>Add credit in AI Studio, or switch to Vertex AI</td></tr>
