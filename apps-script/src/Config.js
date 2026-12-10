@@ -35,7 +35,7 @@ const SHEETS = {
 // The GEMINI_MODEL script property overrides it, for when a model is not
 // offered to a project or location, or Google retires one before a code update.
 const GEMINI_MODEL = (PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || '').trim()
-  || 'gemini-3.6-flash';
+  || 'gemini-3.8-flash'; // stable; 3.6 Flash 404s on Vertex for some projects (2026-12-10)
 
 // Admin SDK alias for "the customer of the signed-in admin".
 const CUSTOMER_ID = 'my_customer';

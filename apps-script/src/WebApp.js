@@ -502,7 +502,7 @@ Include 8-10 categories with 6-10 specific keywords/phrases each.`;
 
   const raw = callGemini_(backend, systemPrompt,
     'Generate K-12 student safety monitoring criteria for a Minnesota school district. Cover all major safety concern categories.',
-    { temperature: 0.3, maxOutputTokens: 2048, responseMimeType: 'application/json' });
+    { temperature: 0.3, maxOutputTokens: 4096, responseMimeType: 'application/json' });
   return JSON.parse(raw);
 }
 
