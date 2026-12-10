@@ -327,6 +327,11 @@ function applyAIReview(flagId, severity, assessment, reasoning) {
   const rows  = sheet.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if (rows[i][0] !== flagId) continue;
+    // A person's review is final: never overwrite it with an AI verdict
+    // (for example from a Bulk review queue loaded before someone else closed the flag).
+    if (isTrue_(rows[i][11]) && rows[i][12] !== 'AI Auto-Review') {
+      return { success: true, skipped: 'already reviewed by ' + rows[i][12] };
+    }
     const note = `AI (${severity}): ${assessment} — ${reasoning}`;
     // The AI never closes a Critical flag; a person does (markReviewed).
     if (severity === 'Likely False Positive' && !isCriticalSeverity_(rows[i][8])) {
