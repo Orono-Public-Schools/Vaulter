@@ -1077,7 +1077,7 @@
   const S = {
     demo: false, page: 'dashboard', dashLoaded: false,
     flags: [], totals: { all: 0, unreviewed: 0 }, runLog: [], pipeline: null, pending: 0,
-    filter: { status: 'all', sev: null, cat: '', q: '' },
+    filter: { status: 'unrev', sev: null, cat: '', q: '' },
     sel: null, revealed: {}, aiPreview: {}, aiBusy: false, saving: false,
     loaded: { filtered: false, access: false, settings: false },
     bulk: { active: false, queue: [], idx: 0, results: {} },
@@ -1118,7 +1118,7 @@
   function reloadApp() {
     S.loaded = { filtered: false, access: false, settings: false };
     S.flags = []; S.sel = null; S.revealed = {}; S.aiPreview = {}; S.dashLoaded = false;
-    S.filter = { status: 'all', sev: null, cat: '', q: '' };
+    S.filter = { status: 'unrev', sev: null, cat: '', q: '' };
     S.bulk = { active: false, queue: [], idx: 0, results: {} };
     el('searchBox').value = '';
     el('queue').classList.remove('show-detail');
@@ -1350,6 +1350,7 @@
     const f = S.filter, q = f.q.trim().toLowerCase();
     return S.flags.filter(x => {
       if (f.status === 'unrev' && !isOpen(x)) return false;
+      if (f.status === 'done' && isOpen(x)) return false;
       if (f.sev && x.severity !== f.sev) return false;
       if (f.cat && x.category !== f.cat) return false;
       if (q) {
@@ -1364,7 +1365,7 @@
   function setSev(v)    { S.filter.sev = S.filter.sev === v ? null : v; afterFilter(); }
   function setCat(v)    { S.filter.cat = v; afterFilter(); }
   function setQuery(v)  { S.filter.q = v; afterFilter(); }
-  function clearFilters() { S.filter = { status: 'all', sev: null, cat: '', q: '' }; el('searchBox').value = ''; el('catFilter').value = ''; afterFilter(); }
+  function clearFilters() { S.filter = { status: 'unrev', sev: null, cat: '', q: '' }; el('searchBox').value = ''; el('catFilter').value = ''; afterFilter(); }
   function afterFilter() {
     const vis = visibleFlags();
     if (!vis.some(f => f.flagId === S.sel)) S.sel = vis[0] ? vis[0].flagId : null;
@@ -1387,21 +1388,25 @@
 
   function renderList() {
     const all = S.flags, vis = visibleFlags();
-    const openCount = all.filter(isOpen).length;
+    // Open is the working queue; Reviewed is history (reviewed by a person or cleared by AI).
+    const openFlags = all.filter(isOpen), doneFlags = all.filter(f => !isOpen(f));
+    const inTab = S.filter.status === 'done' ? doneFlags : openFlags;
     el('statusChips').innerHTML =
-      chip('All', all.length, S.filter.status === 'all', "setStatus('all')") +
-      chip('Unreviewed', openCount, S.filter.status === 'unrev', "setStatus('unrev')");
+      chip('Open', openFlags.length, S.filter.status === 'unrev', "setStatus('unrev')") +
+      chip('Reviewed', doneFlags.length, S.filter.status === 'done', "setStatus('done')");
     el('sevChips').innerHTML = SEVERITIES.map(s =>
-      chip(s, all.filter(f => f.severity === s).length, S.filter.sev === s, "setSev('" + s + "')", 'var(--sev-' + s.toLowerCase() + ')')
+      chip(s, inTab.filter(f => f.severity === s).length, S.filter.sev === s, "setSev('" + s + "')", 'var(--sev-' + s.toLowerCase() + ')')
     ).join('');
-    el('showing').textContent = 'Showing ' + vis.length + ' of ' + all.length + (all.length < S.totals.all ? ' loaded' : '') + ' · newest first';
+    el('showing').textContent = S.filter.status === 'done'
+      ? 'Showing ' + vis.length + ' of the newest ' + doneFlags.length + ' reviewed · newest first'
+      : 'Showing ' + vis.length + ' of ' + openFlags.length + ' open · newest first';
 
     const rows = el('rows');
     if (!all.length) {
       rows.innerHTML = emptyState('No flags yet', 'No student prompts have matched a keyword rule' + lastRunSentence() + '.', '<button class="btn btn-1" onclick="runNow()">Run import now</button>');
     } else if (!vis.length) {
       const msg = S.filter.status === 'unrev' && !S.filter.sev && !S.filter.cat && !S.filter.q
-        ? ['No unreviewed flags', 'All ' + all.length + ' loaded flags have been reviewed by a person or cleared by AI' + lastRunSentence() + '.', '<button class="btn btn-2" onclick="setStatus(\'all\')">Show all flags</button>']
+        ? ['Nothing waiting for review', 'Every flag has been reviewed by a person or cleared by AI' + lastRunSentence() + '.', '<button class="btn btn-2" onclick="setStatus(\'done\')">Show reviewed</button>']
         : ['No matches', 'Nothing matches those filters.', '<button class="btn btn-2" onclick="clearFilters()">Clear filters</button>'];
       rows.innerHTML = emptyState(msg[0], msg[1], msg[2]);
     } else {
@@ -1553,8 +1558,12 @@
       .withSuccessHandler(res => {
         S.saving = false;
         if (!res || !res.success) { renderDetail(); toast('Could not save: ' + (res && res.error || 'unknown error'), 'bad'); return; }
+        const before = visibleFlags(), at = before.findIndex(x => x.flagId === f.flagId);
         f.reviewed = 'TRUE'; f.reviewedBy = SIGNED_IN_USER; f.notes = notes;
         S.totals.unreviewed = Math.max(0, S.totals.unreviewed - 1);
+        // On the Open tab the reviewed flag leaves the list: open the next one.
+        const after = visibleFlags();
+        if (!after.some(x => x.flagId === f.flagId)) S.sel = after.length ? after[Math.min(Math.max(at, 0), after.length - 1)].flagId : null;
         toast('Marked reviewed.');
         renderDashboard();
         loadDashboard({ quiet: true });

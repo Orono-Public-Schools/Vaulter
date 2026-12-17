@@ -89,12 +89,19 @@ function getDashboardData() {
 
   const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
   const flags = readFlags_(ss);
+  // The queue shows open flags; reviewed and AI-cleared ones are history.
+  // Send every open flag (an old one must never fall off the list) and the
+  // newest reviewed ones for the Reviewed tab.
+  const open = flags.filter(f => f.reviewed !== 'TRUE');
+  const done = flags.filter(f => f.reviewed === 'TRUE');
   const data  = {
     totals: {
       all:        flags.length,
-      unreviewed: flags.filter(f => f.reviewed !== 'TRUE').length,
+      unreviewed: open.length,
+      reviewed:   done.length,
     },
-    flags:    flags.slice(0, 300),
+    flags:    open.slice(0, DASH_MAX_OPEN).concat(done.slice(0, DASH_MAX_REVIEWED))
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
     runLog:   getRecentRuns_(ss),
     pipeline: getPipelineStatus_(ss),
   };
@@ -103,6 +110,9 @@ function getDashboardData() {
 }
 
 /** Every Flagged row as an object, newest first. */
+const DASH_MAX_OPEN     = 1000; // open flags sent to the dashboard (Bulk review loads them all)
+const DASH_MAX_REVIEWED = 300;  // newest reviewed / AI-cleared flags, for the Reviewed tab
+
 function readFlags_(ss) {
   const sheet = ss.getSheetByName(SHEETS.FLAGGED);
   if (!sheet || sheet.getLastRow() <= 1) return [];
