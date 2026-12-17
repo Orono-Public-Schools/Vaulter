@@ -17,6 +17,8 @@ function doGet(e) {
   tpl.userRole  = getUserRole_(userEmail);
   // ?demo=1 opens the dashboard in demo mode (sample data, see Demo.html); ?demo=0 forces live.
   tpl.demoParam = String((e && e.parameter && e.parameter.demo) || '');
+  // ?page=filtered opens the AI filtered log (linked from the alert email).
+  tpl.pageParam = String((e && e.parameter && e.parameter.page) || '').replace(/[^a-z]/g, '');
 
   return tpl
     .evaluate()
@@ -126,9 +128,6 @@ function readFlags_(ss) {
 }
 
 function isTrue_(v) { return v === true || v === 'TRUE'; }
-
-/** Critical flags are never auto-cleared by the AI: a person always looks. */
-function isCriticalSeverity_(v) { return String(v || '').trim().toLowerCase() === 'critical'; }
 
 /** Sheet cells may come back as Date objects; the client wants strings. */
 function cellString_(v) {
@@ -333,8 +332,7 @@ function applyAIReview(flagId, severity, assessment, reasoning) {
       return { success: true, skipped: 'already reviewed by ' + rows[i][12] };
     }
     const note = `AI (${severity}): ${assessment} — ${reasoning}`;
-    // The AI never closes a Critical flag; a person does (markReviewed).
-    if (severity === 'Likely False Positive' && !isCriticalSeverity_(rows[i][8])) {
+    if (severity === 'Likely False Positive') {
       sheet.getRange(i + 1, 12).setValue('TRUE');
       sheet.getRange(i + 1, 13).setValue('AI Auto-Review');
     }

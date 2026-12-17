@@ -638,6 +638,7 @@
   const SIGNED_IN_USER = '<?= userEmail ?>';
   const USER_ROLE      = '<?= userRole ?>';
   const DEMO_PARAM     = '<?= demoParam ?>';
+  const PAGE_PARAM     = '<?= pageParam ?>';
   const DEMO_KEY  = 'vaulter.demo';
   const THEME_KEY = 'vaulter.theme';
 
@@ -713,6 +714,7 @@
     loadDashboard();
     checkExportStatus();
     startExportPolling();
+    if (['filtered', 'access', 'settings'].includes(PAGE_PARAM)) switchPage(PAGE_PARAM);
   }
 
   function renderUser() {
@@ -1253,8 +1255,7 @@
 
   function afterVerdict() {
     const b = S.bulk, item = bulkItem();
-    // Critical flags are never auto-cleared: they wait for a person's decision.
-    if (b.ai && b.ai.severity === 'Likely False Positive' && item.severity !== 'Critical') {
+    if (b.ai && b.ai.severity === 'Likely False Positive') {
       b.autoClearing = true; renderBulk();
       rpc()
         .withSuccessHandler(() => { bulkRecord('Auto-cleared'); setTimeout(() => { if (!b.active) return; b.idx++; bulkNext(); }, 1200); })

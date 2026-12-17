@@ -16,6 +16,7 @@ html = html
   .replace('<?= userEmail ?>', 'demo.reviewer@sampledistrict.org')
   .replace('<?= userRole ?>', 'Admin')
   .replace('<?= demoParam ?>', '1')
+  .replace('<?= pageParam ?>', '')
   .replace('<title>Vaulter</title>', '<title>Vaulter · live demo</title>')
   .replace(/Orono Public Schools/g, 'Sample District');
 

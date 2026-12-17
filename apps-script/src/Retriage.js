@@ -8,6 +8,10 @@
 // does), notes the verdict on the rest, and keeps re-scheduling itself
 // every minute until the backlog is done. Safe to run again.
 //
+// clearOpenAiFalsePositives is a one-time cleanup: it closes flags still
+// open whose AI note already says "Likely False Positive" (v52-v53 kept
+// Critical ones open for a person; since v54 the AI sets them aside).
+//
 // removeFlagsOutsideImportedOUs deletes flags from OUs that are no longer
 // in Setup's "OUs to Import" (for example after turning off /Staff), so
 // the queue and the retriage cost cover only the OUs being watched.
@@ -86,8 +90,7 @@ function retriageBacklog() {
         if (sheet.getRange(t.row, 1).getValue() !== t.r[0]) return;
 
         const note = `AI (${result.severity}): ${result.assessment} — ${result.reasoning}`;
-        // Critical flags stay open for a person; the AI's opinion is only a note.
-        if (result.severity === 'Likely False Positive' && !isCriticalSeverity_(t.r[8])) {
+        if (result.severity === 'Likely False Positive') {
           sheet.getRange(t.row, 12, 1, 3).setValues([['TRUE', 'AI Auto-Review', note]]);
           dismissed++;
         } else {
@@ -169,4 +172,27 @@ function removeFlagsOutsideImportedOUs() {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * One-time cleanup: marks every open flag whose AI note already reads
+ * "Likely False Positive" as reviewed by AI Auto-Review, as the import does
+ * now. Run once from the editor. Safe to run again.
+ */
+function clearOpenAiFalsePositives() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEETS.FLAGGED);
+  if (sheet.getLastRow() <= 1) { Logger.log('Flagged is empty.'); return 0; }
+
+  const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 14).getValues();
+  const rows = [];
+  data.forEach((r, i) => {
+    if (r[0] && !isTrue_(r[11]) && /^AI \(Likely False Positive\):/.test(String(r[13] || '').trim())) rows.push(i + 2);
+  });
+  if (!rows.length) { Logger.log('No open flags with a Likely False Positive verdict.'); return 0; }
+
+  sheet.getRangeList(rows.map(r => 'L' + r)).setValue('TRUE');            // Reviewed
+  sheet.getRangeList(rows.map(r => 'M' + r)).setValue('AI Auto-Review');  // Reviewed By
+  invalidateDashCache_();
+  Logger.log(`Cleared ${rows.length} open flag(s) the AI had already called likely false positives.`);
+  return rows.length;
 }
